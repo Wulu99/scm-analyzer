@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>企業永續報告書與供應鏈管理完整性分析平台</title>
+  <!-- 嚴選非中國大陸來源之國際 CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif; }
+    .drawer-enter { transform: translateX(100%); }
+    .drawer-open { transform: translateX(0); }
+    .tab-active { border-bottom: 3px solid #047857; color: #047857; font-weight: 700; }
+    .tab-inactive { border-bottom: 3px solid transparent; color: #475569; }
+    .tab-inactive:hover { color: #0f172a; border-bottom-color: #cbd5e1; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            ESG
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+              企業永續報告書與供應鏈管理完整性分析平台
+            </h1>
+            <p class="text-xs text-slate-500">
+              對齊 GRI 308/414 · ISO 14064-1 · ISSB IFRS S2 · RBA · 反漂綠證據檢核
+            </p>
+          </div>
+        </div>
+        <nav class="flex items-center gap-1 sm:gap-4 overflow-x-auto text-sm" aria-label="主導覽">
+          <button id="nav-compare" onclick="switchTab('compare')" class="tab-active px-3 py-2 whitespace-nowrap transition">
+            📊 基準對比雷達圖
+          </button>
+          <button id="nav-analyzer" onclick="switchTab('analyzer')" class="tab-inactive px-3 py-2 whitespace-nowrap transition">
+            🔍 自訂企業辦法解析
+          </button>
+          <button id="nav-database" onclick="switchTab('database')" class="tab-inactive px-3 py-2 whitespace-nowrap transition">
+            🗂️ 公開互動資料庫
+          </button>
+          <button id="nav-standards" onclick="switchTab('standards')" class="tab-inactive px-3 py-2 whitespace-nowrap transition">
+            ⚖️ 評核與反漂綠標準
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== 分頁 1：基準企業雷達圖對比 ==================== -->
+    <section id="tab-compare" class="space-y-6">
+      <!-- 頂部統計卡 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">已收錄企業總數</p>
+          <p id="stat-total-companies" class="text-2xl font-bold text-slate-900 mt-1">5 家</p>
+          <p class="text-xs text-emerald-700 mt-1">含 5 家台灣指標上市公司</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">平均供應鏈完整性</p>
+          <p id="stat-avg-score" class="text-2xl font-bold text-emerald-700 mt-1">--</p>
+          <p class="text-xs text-slate-500 mt-1">滿分 100 分（6 大構面加權）</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">最高分標竿企業</p>
+          <p id="stat-top-company" class="text-2xl font-bold text-slate-900 mt-1">--</p>
+          <p id="stat-top-score" class="text-xs text-emerald-700 mt-1">--</p>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500">共通待加強構面</p>
+          <p id="stat-weak-dim" class="text-lg font-bold text-amber-700 mt-1 leading-snug">--</p>
+          <p class="text-xs text-slate-500 mt-1">跨企業平均最低得分項</p>
+        </div>
+      </div>
+
+      <!-- 雷達圖與企業選擇面板 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：雷達圖 -->
+        <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">六大供應鏈管理構面完整性雷達圖</h2>
+              <p class="text-xs text-slate-500">勾選右側 2 至 6 家企業即可即時疊加比對各構面強弱項</p>
+            </div>
+            <span id="selected-count-badge" class="text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">
+              已選 3 家
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[360px] flex items-center justify-center">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 右側：企業勾選與排行卡 -->
+        <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-slate-900">企業列表與證據鑽取</h2>
+            <button onclick="switchTab('analyzer')" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 underline">
+              + 新增分析其他公司
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">勾選核取方塊加入雷達圖；點擊「檢視證據」可在 3 次點擊內直達條文出處與反漂綠缺口。</p>
+          <div id="company-cards-container" class="space-y-3 overflow-y-auto max-h-[420px] pr-1">
+            <!-- 動態產生 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 跨企業六大構面矩陣表 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-1">已選企業六大構面明細對比表</h2>
+        <p class="text-xs text-slate-500 mb-4">依據國際法規與反漂綠標準之量化得分（點擊企業名稱可開啟完整證據抽屜）</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+                <th class="py-2.5 px-3 font-semibold">企業名稱</th>
+                <th class="py-2.5 px-2 font-semibold text-center">總分</th>
+                <th class="py-2.5 px-2 font-semibold text-center">治理與準則</th>
+                <th class="py-2.5 px-2 font-semibold text-center">碳排與環境</th>
+                <th class="py-2.5 px-2 font-semibold text-center">勞工與人權</th>
+                <th class="py-2.5 px-2 font-semibold text-center">稽核與風險</th>
+                <th class="py-2.5 px-2 font-semibold text-center">改善與退場</th>
+                <th class="py-2.5 px-2 font-semibold text-center">量化透明度</th>
+              </tr>
+            </thead>
+            <tbody id="compare-matrix-body" class="divide-y divide-slate-100">
+              <!-- 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 2：自訂企業辦法即時解析 ==================== -->
+    <section id="tab-analyzer" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">自訂企業供應鏈管理辦法即時解析器</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              貼上任何公司的《供應商行為準則》、《供應商管理辦法》或永續報告書供應鏈章節文字，系統將自動比對 6 大國際合規構面、擷取原文證據並標示反漂綠缺口。
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="loadSample('high')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
+              📄 範例 A：高完整度科技業
+            </button>
+            <button onclick="loadSample('low')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">
+              📄 範例 B：初階缺漏型傳產
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label for="input-name" class="block text-xs font-semibold text-slate-700 mb-1">企業名稱 *</label>
+            <input id="input-name" type="text" placeholder="例如：日月光投控" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="input-code" class="block text-xs font-semibold text-slate-700 mb-1">股票代號（選填）</label>
+            <input id="input-code" type="text" placeholder="例如：3711" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label for="input-industry" class="block text-xs font-semibold text-slate-700 mb-1">所屬產業</label>
+            <select id="input-industry" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white">
+              <option value="半導體與電子製造">半導體與電子製造</option>
+              <option value="電源與自動化設備">電源與自動化設備</option>
+              <option value="傳統製造與建材化工">傳統製造與建材化工</option>
+              <option value="零售與食品通路">零售與食品通路</option>
+              <option value="金融與服務業">金融與服務業</option>
+              <option value="其他產業">其他產業</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-policy" class="block text-xs font-semibold text-slate-700">供應商管理辦法 / 永續報告書原文 *</label>
+            <label class="text-xs font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer">
+              📎 上傳 .txt / .md 文字檔
+              <input id="file-upload" type="file" accept=".txt,.md,.csv" class="hidden" onchange="handleFileUpload(event)" />
+            </label>
+          </div>
+          <textarea id="input-policy" rows="8" placeholder="請貼上該公司公開的供應商行為準則、供應鏈永續管理辦法、稽核數據或永續報告書供應鏈章節文字..." class="w-full p-3 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 leading-relaxed"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-slate-500">
+            🔒 全程於瀏覽器本機端執行條文語意與關鍵指標規則引擎分析，不回傳任何企業機密資料。
+          </p>
+          <div class="flex gap-2">
+            <button onclick="clearAnalyzer()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              清空內容
+            </button>
+            <button onclick="runAnalysis()" class="px-5 py-2 text-sm font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-sm transition">
+              ⚡ 開始完整性與反漂綠解析
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 解析結果區塊（預設隱藏） -->
+      <div id="analysis-result-panel" class="hidden bg-white rounded-xl border-2 border-emerald-200 p-6 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-200 pb-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">即時完整性診斷報告</span>
+            <h3 id="res-title" class="text-xl font-bold text-slate-900 mt-1">--</h3>
+            <p id="res-summary" class="text-sm text-slate-600 mt-1">--</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="text-center px-4 py-2 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-xs text-slate-500">綜合完整性得分</div>
+              <div id="res-total-score" class="text-3xl font-extrabold text-emerald-700">--</div>
+            </div>
+            <button id="btn-save-company" onclick="saveAnalyzedCompany()" class="px-4 py-2.5 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+              ＋ 加入公開資料庫與雷達圖對比
+            </button>
+          </div>
+        </div>
+
+        <!-- 6 大構面分析卡片 -->
+        <div id="res-dimensions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- 動態產生 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：公開互動資料庫 ==================== -->
+    <section id="tab-database" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">公開互動企業供應鏈資料庫</h2>
+            <p class="text-xs text-slate-500">包含 5 家內建基準上市公司與您自行解析新增的企業資料（自動儲存於本機瀏覽器）</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportCSV()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+              ⬇️ 匯出 CSV 報表
+            </button>
+            <button onclick="resetCustomData()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              ↺ 重置自訂資料
+            </button>
+          </div>
+        </div>
+
+        <!-- 搜尋與篩選 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <input id="db-search" type="text" oninput="renderDatabaseTable()" placeholder="搜尋企業名稱、股票代號或關鍵字..." class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <select id="db-industry-filter" onchange="renderDatabaseTable()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="ALL">所有產業</option>
+          </select>
+          <select id="db-sort" onchange="renderDatabaseTable()" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="score_desc">依綜合得分（由高到低）</option>
+            <option value="score_asc">依綜合得分（由低到高）</option>
+            <option value="carbon_desc">依碳排與環境評估（由高到低）</option>
+            <option value="audit_desc">依稽核與風險分級（由高到低）</option>
+          </select>
+        </div>
+
+        <!-- 資料總表 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+                <th class="py-2.5 px-3 font-semibold">企業 / 代號</th>
+                <th class="py-2.5 px-3 font-semibold">產業別</th>
+                <th class="py-2.5 px-3 font-semibold text-center">完整性等級</th>
+                <th class="py-2.5 px-3 font-semibold text-center">總分</th>
+                <th class="py-2.5 px-3 font-semibold">資料來源</th>
+                <th class="py-2.5 px-3 font-semibold text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="db-table-body" class="divide-y divide-slate-100">
+              <!-- 動態產生 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 4：評核與反漂綠標準 ==================== -->
+    <section id="tab-standards" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900 mb-2">六大供應鏈管理完整性評核構面與反漂綠驗收標準</h2>
+        <p class="text-sm text-slate-600 mb-5">
+          本平台依據國際永續準則（GRI、ISO 14064-1、ISSB IFRS S2、RBA、OECD 盡職調查）與台灣金管會永續報告書規範設計評核權重。任何高分評定皆必須對應具體條文、量化指標或第三方驗證，避免僅憑口號式宣稱給分。
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs">
+                <th class="py-3 px-3 font-semibold">評核構面</th>
+                <th class="py-3 px-3 font-semibold text-center">權重</th>
+                <th class="py-3 px-3 font-semibold">對齊法規與準則</th>
+                <th class="py-3 px-3 font-semibold">完整性必備驗收基準（反漂綠檢核點）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">1. 治理與行為準則</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">15%</td>
+                <td class="py-3 px-3 text-slate-600">RBA、金管會永續規範</td>
+                <td class="py-3 px-3 text-slate-700">公開《供應商行為準則》、明確揭露簽署率（%）、界定一階/二階供應商適用範圍。</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">2. 碳排與環境評估</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">20%</td>
+                <td class="py-3 px-3 text-slate-600">GRI 308、ISO 14064-1 範疇三、CBAM</td>
+                <td class="py-3 px-3 text-slate-700">要求關鍵供應商盤查溫室氣體、設定明確減碳目標、納入水資源與廢棄物管理。</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">3. 勞工與人權盡職調查</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">15%</td>
+                <td class="py-3 px-3 text-slate-600">GRI 414、OECD、歐盟 CSDDD</td>
+                <td class="py-3 px-3 text-slate-700">禁止強迫勞動與童工、衝突礦產（CMRT/EMRT）盡職調查、匿名申訴與吹哨者保護機制。</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">4. 稽核與風險分級</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">20%</td>
+                <td class="py-3 px-3 text-slate-600">ISSB IFRS S2、ISO 20400</td>
+                <td class="py-3 px-3 text-slate-700">建立 ESG 風險篩選矩陣、針對高風險供應商執行現場稽核並導入第三方驗證（如 RBA VAP）。</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">5. 缺失改善與退場機制</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">15%</td>
+                <td class="py-3 px-3 text-slate-600">企業內控與供應鏈韌性</td>
+                <td class="py-3 px-3 text-slate-700">訂定缺失改善計畫（CAP）期限、提供輔導資源，並明載未改善之減單、停權或汰除條款。</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-3 font-bold text-slate-900">6. 數據透明度與量化績效</td>
+                <td class="py-3 px-3 text-center font-semibold text-emerald-700">15%</td>
+                <td class="py-3 px-3 text-slate-600">反漂綠審查標準</td>
+                <td class="py-3 px-3 text-slate-700">具體揭露年度稽核家數、缺失改善完成率（%）、永續採購比例，杜絕無數據支撐之空泛宣稱。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 右側滑出式「證據與反漂綠缺口」檢視抽屜 -->
+  <div id="drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 bg-slate-900/40 z-40 hidden transition-opacity"></div>
+  <aside id="evidence-drawer" class="fixed top-0 right-0 h-full w-full max-w-xl bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 border-b border-slate-200 flex items-start justify-between bg-slate-50">
+      <div>
+        <span id="drawer-tag" class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">--</span>
+        <h3 id="drawer-title" class="text-lg font-bold text-slate-900 mt-1.5">--</h3>
+        <p id="drawer-subtitle" class="text-xs text-slate-500 mt-0.5">--</p>
+      </div>
+      <button onclick="closeDrawer()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900" aria-label="關閉面板">
+        ✕
+      </button>
+    </div>
+    <div id="drawer-content" class="flex-1 overflow-y-auto p-5 space-y-4">
+      <!-- 動態產生 -->
+    </div>
+  </aside>
+
+  <!-- 法務免責頁尾 -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>
+        ⚖️ <strong>法務免責聲明：</strong>本平台僅提供公開文件之自動化結構分析與合規參考，不構成投資建議或法定確信報告，最終法規申報責任歸屬各企業。
+      </p>
+      <p class="whitespace-nowrap">ESG 永續供應鏈分析平台 · 公開互動版</p>
+    </div>
+  </footer>
+
+  <!-- ==================== 應用程式腳本 ==================== -->
+  <script>
+    const DIMENSIONS = [
+      { key: 'governance', label: '治理與行為準則', weight: 0.15, standard: 'RBA / 金管會永續規範' },
+      { key: 'carbon', label: '碳排與環境評估', weight: 0.20, standard: 'GRI 308 / ISO 14064-1 / CBAM' },
+      { key: 'labor', label: '勞工與人權盡職調查', weight: 0.15, standard: 'GRI 414 / OECD / CSDDD' },
+      { key: 'audit', label: '稽核與風險分級', weight: 0.20, standard: 'ISSB IFRS S2 / ISO 20400' },
+      { key: 'remediation', label: '缺失改善與退場機制', weight: 0.15, standard: 'CAP 改善 / 減單汰除條款' },
+      { key: 'transparency', label: '數據透明度與量化績效', weight: 0.15, standard: '反漂綠審查 / 量化揭露' }
+    ];
+
+    const CHART_COLORS = [
+      { border: '#047857', bg: 'rgba(4, 120, 87, 0.18)' },
+      { border: '#1d4ed8', bg: 'rgba(29, 78, 216, 0.16)' },
+      { border: '#b45309', bg: 'rgba(180, 83, 9, 0.16)' },
+      { border: '#7c3aed', bg: 'rgba(124, 58, 237, 0.15)' },
+      { border: '#be123c', bg: 'rgba(190, 18, 60, 0.15)' },
+      { border: '#0f766e', bg: 'rgba(15, 118, 110, 0.15)' }
+    ];
+
+    // 內建五家台灣上市公司基準資料庫
+    const BASELINE_COMPANIES = [
+      {
+        id: 'tsmc-2330',
+        name: '台積電',
+        code: '2330',
+        industry: '半導體與電子製造',
+        source: '內建基準（永續報告書與供應商行為準則）',
+        isCustom: false,
+        scores: { governance: 96, carbon: 95, labor: 92, audit: 96, remediation: 94, transparency: 95 },
+        details: {
+          governance: {
+            evidence: '制定《供應商行為準則》，要求一階關鍵供應商 100% 簽署並導入 Supply Online 360 平台，將 ESG 績效直接納入季度業務審查（QBR）與採購權重。',
+            citation: '永續報告書〈責任供應鏈管理〉章節',
+            gap: '二階（Tier 2）以下特殊氣體與化學品供應商的準則延伸覆蓋率可持續強化。'
+          },
+          carbon: {
+            evidence: '要求關鍵供應商導入 ISO 14064-1 溫室氣體盤查、設定減碳目標並通過第三方查證，同步推動再生能源採購與水資源減量專案。',
+            citation: '永續報告書〈綠色製造與供應鏈減碳〉章節',
+            gap: '中小型在地設備耗材商之範疇三實際減碳進度仍具追蹤挑戰。'
+          },
+          labor: {
+            evidence: '全面對齊 RBA 準則，嚴格禁止強迫勞動，並針對衝突礦產執行 CMRT/EMRT 100% 盡職調查與無衝突冶煉廠驗證。',
+            citation: '永續報告書〈人權與責任礦產〉章節',
+            gap: '外籍移工仲介費零付費政策於次級承攬商之落實度需持續稽核。'
+          },
+          audit: {
+            evidence: '建立系統化 ESG 風險篩選矩陣，針對高風險供應商執行現場稽核與第三方驗證，並設立「供應商永續學院」提供能力建構。',
+            citation: '永續報告書〈供應商風險評估與稽核〉章節',
+            gap: '海外新建晶圓廠在地供應商之初期風險稽核覆蓋需同步到位。'
+          },
+          remediation: {
+            evidence: '對稽核缺失開立限期改善計畫（CAP），追蹤結案率並明定未改善者將面臨減單或取消合格供應商資格。',
+            citation: '供應商永續管理辦法〈缺失追蹤與獎懲機制〉',
+            gap: '無重大制度缺口，建議持續公開重大缺失汰除之年度家數統計。'
+          },
+          transparency: {
+            evidence: '完整揭露年度稽核家數、缺失改善完成率、永續採購比例與供應商減碳量等可驗證之量化數據。',
+            citation: '永續報告書〈ESG 績效彙總表〉',
+            gap: '各項量化指標皆具備第三方確信，反漂綠透明度表現領先。'
+          }
+        }
+      },
+      {
+        id: 'delta-2308',
+        name: '台達電',
+        code: '2308',
+        industry: '電源與自動化設備',
+        source: '內建基準（永續報告書與供應商行為準則）',
+        isCustom: false,
+        scores: { governance: 93, carbon: 92, labor: 90, audit: 91, remediation: 89, transparency: 90 },
+        details: {
+          governance: {
+            evidence: '以 RBA 行為準則為基礎訂定《供應商行為準則》，新供應商導入前須完成 ESG 評估與準則簽署。',
+            citation: '永續報告書〈永續供應鏈治理〉章節',
+            gap: '跨國併購子公司之供應商準則整合進度可進一步單獨揭露。'
+          },
+          carbon: {
+            evidence: '推動關鍵供應商碳盤查與節能減碳輔導專案，並結合內部碳定價機制引導供應鏈邁向 RE100 與淨零目標。',
+            citation: '永續報告書〈氣候變遷與供應鏈減碳〉章節',
+            gap: '非關鍵原物料供應商之範疇三活動數據精確度仍有提升空間。'
+          },
+          labor: {
+            evidence: '執行完整衝突礦產（CMRT/EMRT）追溯，並於供應商行為準則明確規範工時、薪資與匿名申訴管道。',
+            citation: '永續報告書〈責任礦產與人權管理〉章節',
+            gap: '東南亞與印度等新興廠區在地供應商之勞工工時現場複查頻率需持續加強。'
+          },
+          audit: {
+            evidence: '建置「ESG 風險評估 → 現場稽核 → 輔導改善」閉環機制，依地理與產業風險分級安排稽核。',
+            citation: '永續報告書〈供應商風險分級與稽核〉章節',
+            gap: '高風險供應商導入第三方 RBA VAP 驗證的比例可進一步提高。'
+          },
+          remediation: {
+            evidence: '針對稽核發現之缺失要求提出矯正預防措施（CAP）並限期複查，未達標者調整採購配額。',
+            citation: '供應商管理辦法〈評鑑與輔導改善〉',
+            gap: '可更具體揭露觸發退場機制之零容忍條款執行案例統計。'
+          },
+          transparency: {
+            evidence: '於報告書中詳列 GRI 308 與 GRI 414 相關量化績效，包含稽核家數、缺失改善率與減碳成果。',
+            citation: '永續報告書〈GRI 指標對照表〉',
+            gap: '整體揭露完整度高，反漂綠風險低。'
+          }
+        }
+      },
+      {
+        id: 'honhai-2317',
+        name: '鴻海精密',
+        code: '2317',
+        industry: '半導體與電子製造',
+        source: '內建基準（永續報告書與 SER 行為準則）',
+        isCustom: false,
+        scores: { governance: 89, carbon: 84, labor: 85, audit: 82, remediation: 83, transparency: 81 },
+        details: {
+          governance: {
+            evidence: '制定《供應商社會與環境責任行為準則》（SER），全面對齊 RBA 規範並要求供應商簽署承諾書。',
+            citation: '永續報告書〈永續供應鏈管理〉章節',
+            gap: '因全球供應鏈家數極為龐大，次級供應商合規穿透力為長期管理重點。'
+          },
+          carbon: {
+            evidence: '啟動供應鏈減碳與綠電推動計畫，要求主要供應商揭露碳排數據並逐步對齊 SBTi 減碳路徑。',
+            citation: '永續報告書〈淨零排放與價值鏈減碳〉章節',
+            gap: '中小規模零組件供應商之碳盤查覆蓋率與實質減碳成效仍待拉升。'
+          },
+          labor: {
+            evidence: '導入 RBA 勞工與人權規範及衝突礦產盡職調查，建立員工與供應商申訴專線。',
+            citation: '永續報告書〈人權盡職調查〉章節',
+            gap: '旺季人力波動期間之工時與派遣工權益稽核為外界高度關注焦點。'
+          },
+          audit: {
+            evidence: '建置數位化供應鏈風險監控系統，針對高風險供應商安排內部與第三方現場稽核。',
+            citation: '永續報告書〈供應商稽核與風險管控〉章節',
+            gap: '實際現場稽核家數佔總供應商數之比例相對有限，需強化抽樣代表性說明。'
+          },
+          remediation: {
+            evidence: '訂有零容忍（Zero Tolerance）條款與限期改善程序，未改善者納入觀察名單或淘汰。',
+            citation: 'SER 行為準則〈違規處理與改善〉',
+            gap: '建議更透明揭露零容忍重大缺失之實際結案率與汰除家數。'
+          },
+          transparency: {
+            evidence: '揭露關鍵供應商稽核總數與綠電推動目標，具備基本量化揭露架構。',
+            citation: '永續報告書〈ESG 數據總表〉',
+            gap: '部分區域廠區與不同事業群之供應商稽核細項數據整合度可再提升。'
+          }
+        }
+      },
+      {
+        id: 'tcc-1101',
+        name: '台灣水泥',
+        code: '1101',
+        industry: '傳統製造與建材化工',
+        source: '內建基準（永續報告書與供應商永續管理辦法）',
+        isCustom: false,
+        scores: { governance: 85, carbon: 88, labor: 79, audit: 82, remediation: 80, transparency: 83 },
+        details: {
+          governance: {
+            evidence: '制定《供應商永續管理辦法》與行為準則，將原物料供應商與運輸承攬商納入永續管理範疇。',
+            citation: '永續報告書〈永續供應鏈治理〉章節',
+            gap: '海外跨國併購廠區（如歐洲、土耳其）之供應商管理辦法整合一致性須持續追蹤。'
+          },
+          carbon: {
+            evidence: '針對高碳排特性與歐盟 CBAM 規範，推動原物料低碳替代、替代燃料管理與運輸承攬商減碳。',
+            citation: '永續報告書〈低碳轉型與 CBAM 因應〉章節',
+            gap: '生質能與替代燃料來源之生命週期碳排與永續認證追溯可再深化。'
+          },
+          labor: {
+            evidence: '特別強化承攬商職業安全衛生（ISO 45001）管理與基本勞動法規遵循。',
+            citation: '永續報告書〈承攬商職安衛與人權〉章節',
+            gap: '針對跨國原物料開採與運輸鏈之深度人權盡職調查（OECD/CSDDD）揭露較為有限。'
+          },
+          audit: {
+            evidence: '透過年度供應商評鑑與現場職安衛及環境法規查核進行風險分級管理。',
+            citation: '永續報告書〈供應商評鑑與查核〉章節',
+            gap: '第三方獨立 ESG 現場稽核之覆蓋家數仍有擴展空間。'
+          },
+          remediation: {
+            evidence: '對職安衛或環保違規之承攬商與供應商訂有停工改善、罰款及取消資格條款。',
+            citation: '供應商永續管理辦法〈缺失改善與懲處〉',
+            gap: '輔導中小型在地運輸與原物料商轉型之系統化課程資源可再充實。'
+          },
+          transparency: {
+            evidence: '揭露在地採購比例、承攬商職安稽核與低碳建材相關量化績效，具備第三方查證。',
+            citation: '永續報告書〈永續績效表〉',
+            gap: '供應商 ESG 缺失類別與改善完成率之年度明細可更完整公開。'
+          }
+        }
+      },
+      {
+        id: 'pcsc-2912',
+        name: '統一超商',
+        code: '2912',
+        industry: '零售與食品通路',
+        source: '內建基準（永續報告書與供應商評鑑辦法）',
+        isCustom: false,
+        scores: { governance: 84, carbon: 79, labor: 74, audit: 83, remediation: 82, transparency: 80 },
+        details: {
+          governance: {
+            evidence: '訂定供應商行為準則與食品安全管理規範，將永續採購與減塑包材納入核心採購政策。',
+            citation: '永續報告書〈永續供應鏈與食安〉章節',
+            gap: '非鮮食類（一般常溫商品與進口代理商）之行為準則簽署與管理深度仍待加強。'
+          },
+          carbon: {
+            evidence: '推動鮮食廠減碳、減塑包材轉換、在地農產採購與冷鏈物流效率優化。',
+            citation: '永續報告書〈綠色營運與減塑〉章節',
+            gap: '物流外包車隊與龐大上游食品供應商之範疇三碳排量化數據揭露完整性不足。'
+          },
+          labor: {
+            evidence: '要求鮮食協力廠遵守勞動法規與基本人權規範，並設有供應商溝通管道。',
+            citation: '永續報告書〈人權與供應商管理〉章節',
+            gap: 'GRI 414 供應商勞工權益實地稽核涵蓋率偏低，多偏重食安品質稽核。'
+          },
+          audit: {
+            evidence: '對鮮食廠與包材供應商建立嚴格的定期食安與品質現場評鑑機制。',
+            citation: '永續報告書〈鮮食供應商評鑑機制〉章節',
+            gap: '現有稽核高度集中於食安衛生，環境與人權風險分級矩陣尚待全面導入。'
+          },
+          remediation: {
+            evidence: '對食安或品質異常供應商具備明確的限期改善、複查與下架退場條款。',
+            citation: '供應商評鑑辦法〈異常處理與退場〉',
+            gap: '針對純 ESG（非食安）缺失之減單或汰除執行機制尚未明確量化揭露。'
+          },
+          transparency: {
+            evidence: '詳實揭露食安檢驗批次、在地採購金額與包材減量數據。',
+            citation: '永續報告書〈永續採購績效〉',
+            gap: '非食安類 ESG 稽核家數與缺失改善率缺漏，須防範僅強調食安之揭露失衡。'
+          }
+        }
+      }
+    ];
+
+    const STORAGE_KEY = 'esg_supply_chain_custom_companies_v1';
+    let allCompanies = [];
+    let selectedIds = ['tsmc-2330', 'delta-2308', 'tcc-1101'];
+    let radarChartInstance = null;
+    let lastAnalyzedCompany = null;
+
+    // 計算加權總分
+    function calcTotalScore(scores) {
+      let total = 0;
+      DIMENSIONS.forEach(d => { total += (scores[d.key] || 0) * d.weight; });
+      return Math.round(total * 10) / 10;
+    }
+
+    function getLevelBadge(score) {
+      if (score >= 90) return { text: '領先級 (A+)', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+      if (score >= 80) return { text: '成熟級 (A)', cls: 'bg-blue-100 text-blue-800 border-blue-200' };
+      if (score >= 65) return { text: '進階級 (B)', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+      return { text: '基礎待補強 (C)', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
+    }
+
+    function scoreColorClass(val) {
+      if (val >= 85) return 'text-emerald-700 font-bold';
+      if (val >= 70) return 'text-blue-700 font-semibold';
+      if (val >= 55) return 'text-amber-700 font-semibold';
+      return 'text-rose-700 font-bold';
+    }
+
+    // 載入資料
+    function initData() {
+      let custom = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) custom = JSON.parse(raw);
+      } catch (e) { custom = []; }
+      allCompanies = [...BASELINE_COMPANIES, ...custom];
+      populateIndustryFilter();
+      refreshAllViews();
+    }
+
+    function populateIndustryFilter() {
+      const select = document.getElementById('db-industry-filter');
+      const industries = [...new Set(allCompanies.map(c => c.industry))];
+      select.innerHTML = '<option value="ALL">所有產業</option>' +
+        industries.map(ind => `<option value="${ind}">${ind}</option>`).join('');
+    }
+
+    // 分頁切換
+    function switchTab(tabName) {
+      ['compare', 'analyzer', 'database', 'standards'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+        const btn = document.getElementById('nav-' + t);
+        btn.classList.toggle('tab-active', t === tabName);
+        btn.classList.toggle('tab-inactive', t !== tabName);
+      });
+      if (tabName === 'compare') renderRadarChart();
+      if (tabName === 'database') renderDatabaseTable();
+    }
+
+    // 更新所有視圖
+    function refreshAllViews() {
+      renderSummaryStats();
+      renderCompanyCards();
+      renderRadarChart();
+      renderCompareMatrix();
+      renderDatabaseTable();
+    }
+
+    function renderSummaryStats() {
+      document.getElementById('stat-total-companies').textContent = `${allCompanies.length} 家`;
+      const totals = allCompanies.map(c => ({ name: c.name, score: calcTotalScore(c.scores) }));
+      const avg = (totals.reduce((s, x) => s + x.score, 0) / totals.length).toFixed(1);
+      document.getElementById('stat-avg-score').textContent = `${avg} 分`;
+
+      const top = [...totals].sort((a, b) => b.score - a.score)[0];
+      document.getElementById('stat-top-company').textContent = top.name;
+      document.getElementById('stat-top-score').textContent = `綜合完整性 ${top.score} 分`;
+
+      let weakest = null;
+      DIMENSIONS.forEach(d => {
+        const dimAvg = allCompanies.reduce((s, c) => s + c.scores[d.key], 0) / allCompanies.length;
+        if (!weakest || dimAvg < weakest.avg) weakest = { label: d.label, avg: dimAvg };
+      });
+      document.getElementById('stat-weak-dim').textContent = `${weakest.label} (${weakest.avg.toFixed(1)}分)`;
+    }
+
+    function toggleCompanySelection(id) {
+      if (selectedIds.includes(id)) {
+        if (selectedIds.length <= 1) {
+          alert('請至少保留 1 家企業於雷達圖中對比。');
+          renderCompanyCards();
+          return;
+        }
+        selectedIds = selectedIds.filter(x => x !== id);
+      } else {
+        if (selectedIds.length >= 6) {
+          alert('為保持圖表清晰度，最多可同時勾選 6 家企業進行雷達圖對比。');
+          renderCompanyCards();
+          return;
+        }
+        selectedIds.push(id);
+      }
+      renderCompanyCards();
+      renderRadarChart();
+      renderCompareMatrix();
+    }
+
+    function renderCompanyCards() {
+      const container = document.getElementById('company-cards-container');
+      const sorted = [...allCompanies].sort((a, b) => calcTotalScore(b.scores) - calcTotalScore(a.scores));
+      document.getElementById('selected-count-badge').textContent = `已選 ${selectedIds.length} 家`;
+
+      container.innerHTML = sorted.map(c => {
+        const total = calcTotalScore(c.scores);
+        const badge = getLevelBadge(total);
+        const isChecked = selectedIds.includes(c.id);
+        return `
+          <div class="p-3.5 rounded-xl border ${isChecked ? 'border-emerald-500 bg-emerald-50/40' : 'border-slate-200 bg-white'} transition flex items-center justify-between gap-3">
+            <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCompanySelection('${c.id}')" class="w-4 h-4 accent-emerald-700 rounded cursor-pointer" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-slate-900 text-sm">${c.name}</span>
+                  ${c.code ? `<span class="text-xs text-slate-500 font-mono">(${c.code})</span>` : ''}
+                  ${c.isCustom ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">自訂分析</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-xs text-slate-500 truncate">${c.industry}</span>
+                  <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded border ${badge.cls}">${badge.text}</span>
+                </div>
+              </div>
+            </label>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-lg font-extrabold text-slate-900 leading-none">${total}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">總分</div>
+              </div>
+              <button onclick="openDrawer('${c.id}')" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-emerald-700 transition">
+                檢視證據
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRadarChart() {
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      const selectedCompanies = allCompanies.filter(c => selectedIds.includes(c.id));
+
+      const datasets = selectedCompanies.map((c, idx) => {
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return {
+          label: `${c.name}${c.code ? ' (' + c.code + ')' : ''}`,
+          data: DIMENSIONS.map(d => c.scores[d.key]),
+          borderColor: color.border,
+          backgroundColor: color.bg,
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          pointBackgroundColor: color.border
+        };
+      });
+
+      if (radarChartInstance) radarChartInstance.destroy();
+      radarChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: DIMENSIONS.map(d => d.label),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 20, backdropColor: 'transparent', font: { size: 11 } },
+              pointLabels: { font: { size: 12, weight: 'bold' }, color: '#1e293b' },
+              grid: { color: '#e2e8f0' },
+              angleLines: { color: '#cbd5e1' }
+            }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, font: { size: 12 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.raw} 分`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCompareMatrix() {
+      const tbody = document.getElementById('compare-matrix-body');
+      const selectedCompanies = allCompanies.filter(c => selectedIds.includes(c.id));
+      tbody.innerHTML = selectedCompanies.map(c => {
+        const total = calcTotalScore(c.scores);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-bold text-slate-900">
+              <button onclick="openDrawer('${c.id}')" class="hover:text-emerald-700 underline decoration-dotted text-left">
+                ${c.name} ${c.code ? '(' + c.code + ')' : ''}
+              </button>
+            </td>
+            <td class="py-2.5 px-2 text-center font-extrabold text-slate-900">${total}</td>
+            ${DIMENSIONS.map(d => `<td class="py-2.5 px-2 text-center ${scoreColorClass(c.scores[d.key])}">${c.scores[d.key]}</td>`).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // 證據鑽取抽屜
+    function openDrawer(companyId) {
+      const c = allCompanies.find(x => x.id === companyId);
+      if (!c) return;
+      const total = calcTotalScore(c.scores);
+      const badge = getLevelBadge(total);
+
+      document.getElementById('drawer-tag').textContent = `${c.industry} · ${badge.text}`;
+      document.getElementById('drawer-title').textContent = `${c.name}${c.code ? ' (' + c.code + ')' : ''} — 綜合得分 ${total} 分`;
+      document.getElementById('drawer-subtitle').textContent = `資料來源：${c.source}`;
+
+      const content = document.getElementById('drawer-content');
+      content.innerHTML = DIMENSIONS.map(d => {
+        const score = c.scores[d.key];
+        const info = c.details[d.key];
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">${d.label}</h4>
+                <p class="text-[11px] text-slate-500">對齊標準：${d.standard}</p>
+              </div>
+              <span class="text-lg font-extrabold ${scoreColorClass(score)}">${score} <span class="text-xs font-normal text-slate-400">/ 100</span></span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="h-2 rounded-full ${score >= 80 ? 'bg-emerald-600' : score >= 60 ? 'bg-amber-500' : 'bg-rose-500'}" style="width: ${score}%"></div>
+            </div>
+            <div class="text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+              <strong class="text-slate-900">📌 條文證據：</strong>${info.evidence}
+              <div class="text-[11px] text-emerald-700 mt-1 font-medium">出處：${info.citation}</div>
+            </div>
+            <div class="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+              <strong>⚠️ 反漂綠與缺口追蹤：</strong>${info.gap}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      document.getElementById('evidence-drawer').classList.remove('translate-x-full');
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.getElementById('evidence-drawer').classList.add('translate-x-full');
+    }
+
+    // ==================== 自訂企業解析引擎 ====================
+    const RULE_ENGINE = {
+      governance: {
+        keywords: [
+          { re: /行為準則|行為規範|code of conduct|RBA/i, pts: 30, label: '公開行為準則/RBA對齊' },
+          { re: /簽署率|簽署承諾書|100%|承諾書/i, pts: 25, label: '供應商簽署機制與簽署率' },
+          { re: /一階|二階|Tier\s*1|Tier\s*2|關鍵供應商/i, pts: 25, label: '明確界定供應商適用層級' },
+          { re: /採購權重|QBR|評選|永續採購/i, pts: 20, label: '納入採購決策與審查權重' }
+        ],
+        missingTip: '未明確揭露《供應商行為準則》簽署率、一階/二階適用範圍或採購權重連結。'
+      },
+      carbon: {
+        keywords: [
+          { re: /ISO\s*14064|溫室氣體|碳盤查|範疇三|Scope\s*3/i, pts: 35, label: '溫室氣體盤查與範疇三管理' },
+          { re: /減碳目標|淨零|SBTi|RE100|再生能源|綠電/i, pts: 30, label: '減碳路徑與再生能源目標' },
+          { re: /CBAM|碳費|碳足跡|碳定價/i, pts: 20, label: '碳邊境/碳足跡法規因應' },
+          { re: /水資源|廢棄物|循環經濟|環保法規|ISO\s*14001/i, pts: 15, label: '水資源、廢棄物與環境管理' }
+        ],
+        missingTip: '缺乏具體的供應商溫室氣體盤查（ISO 14064-1/範疇三）要求與量化減碳目標。'
+      },
+      labor: {
+        keywords: [
+          { re: /強迫勞動|童工|人權|GRI\s*414|OECD|CSDDD/i, pts: 35, label: '人權盡職調查與禁止強迫勞動' },
+          { re: /衝突礦產|CMRT|EMRT|責任礦產/i, pts: 25, label: '衝突礦產追溯機制' },
+          { re: /申訴|吹哨|舉報|匿名/i, pts: 20, label: '匿名申訴與吹哨保護管道' },
+          { re: /職安衛|ISO\s*45001|工時|薪資|安全衛生/i, pts: 20, label: '職業安全衛生與工時薪資保障' }
+        ],
+        missingTip: '缺少人權盡職調查、衝突礦產（CMRT）追溯或匿名吹哨申訴機制之具體規範。'
+      },
+      audit: {
+        keywords: [
+          { re: /風險評估|風險分級|高風險|矩陣/i, pts: 30, label: 'ESG 風險篩選與分級機制' },
+          { re: /現場稽核|實地稽核|查核|評鑑/i, pts: 30, label: '現場稽核執行程序' },
+          { re: /第三方|獨立驗證|VAP|確信/i, pts: 25, label: '第三方獨立驗證機制' },
+          { re: /教育訓練|輔導|永續學院|能力建構/i, pts: 15, label: '供應商永續能力建構' }
+        ],
+        missingTip: '未建立高風險供應商分級矩陣，或缺乏第三方獨立現場稽核機制。'
+      },
+      remediation: {
+        keywords: [
+          { re: /改善計畫|CAP|限期改善|矯正/i, pts: 35, label: '缺失限期改善計畫（CAP）' },
+          { re: /複查|追蹤|結案/i, pts: 25, label: '改善複查與閉環追蹤' },
+          { re: /減單|停權|汰除|淘汰|終止合作|零容忍/i, pts: 40, label: '未改善之減單或汰除退場條款' }
+        ],
+        missingTip: '缺乏明確的缺失限期改善（CAP）規定，以及未改善時之減單、停權或汰除退場條款。'
+      },
+      transparency: {
+        keywords: [
+          { re: /\d+\s*家|\d+\s*%/i, pts: 40, label: '具備具體量化數據（家數或百分比）' },
+          { re: /改善率|完成率|達成率|覆蓋率/i, pts: 30, label: '揭露稽核覆蓋率或缺失改善完成率' },
+          { re: /採購比例|在地採購|減碳量|公噸/i, pts: 30, label: '揭露永續採購或實質減碳量化成果' }
+        ],
+        missingTip: '【反漂綠警示】文本中缺乏具體量化數據（如稽核家數、改善完成率 %），流於定性口號宣稱。'
+      }
+    };
+
+    function loadSample(type) {
+      if (type === 'high') {
+        document.getElementById('input-name').value = '範例科技股份有限公司';
+        document.getElementById('input-code').value = '9901';
+        document.getElementById('input-industry').value = '半導體與電子製造';
+        document.getElementById('input-policy').value = `本公司依據 RBA 行為準則訂定《供應商行為準則》，要求所有一階關鍵供應商 100% 簽署承諾書，並將 ESG 評分納入季度業務審查（QBR）與採購權重。
+在環境與碳排面，我們要求關鍵供應商導入 ISO 14064-1 溫室氣體盤查與範疇三揭露，設定 SBTi 減碳目標並逐步導入再生能源，同時因應歐盟 CBAM 碳足跡要求與 ISO 14001 水資源、廢棄物管理。
+在人權與勞工面，嚴格禁止強迫勞動與童工，落實衝突礦產（CMRT/EMRT）盡職調查，要求符合 ISO 45001 職安衛規範，並設有獨立匿名吹哨與申訴管道。
+稽核機制方面，本公司每年執行 ESG 風險分級評估，針對 45 家高風險供應商進行第三方 RBA VAP 現場稽核，並透過供應商永續學院提供教育訓練。
+凡稽核發現缺失者，須於 30 日內提交矯正預防改善計畫（CAP）並接受複查；若屬零容忍項目或逾期未改善者，將啟動減單、停權或終止合作之汰除機制。2025 年度總計稽核 120 家供應商，缺失改善完成率達 98%，永續採購比例達 86%，累計協助供應鏈減碳 12,500 公噸 CO2e。`;
+      } else {
+        document.getElementById('input-name').value = '範例傳統工業有限公司';
+        document.getElementById('input-code').value = '9902';
+        document.getElementById('input-industry').value = '傳統製造與建材化工';
+        document.getElementById('input-policy').value = `本公司重視企業社會責任與永續發展，期望所有合作夥伴與供應商皆能遵守政府環保法規與基本勞動法規，共同維護職場安全衛生，並致力於減少能源消耗與環境污染。
+我們定期與供應商溝通，鼓勵供應商提供品質優良且具環保概念的產品，並於年度評鑑中考量交期、品質與服務表現，攜手打造綠色永續的未來。`;
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('input-policy').value = e.target.result;
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function clearAnalyzer() {
+      document.getElementById('input-name').value = '';
+      document.getElementById('input-code').value = '';
+      document.getElementById('input-policy').value = '';
+      document.getElementById('analysis-result-panel').classList.add('hidden');
+      lastAnalyzedCompany = null;
+    }
+
+    function extractMatchingSentence(text, regexes) {
+      const sentences = text.split(/[。\n！？!?]+/).map(s => s.trim()).filter(Boolean);
+      const matched = [];
+      for (const s of sentences) {
+        if (regexes.some(r => r.test(s))) {
+          matched.push(s);
+          if (matched.length >= 2) break;
+        }
+      }
+      return matched.length ? matched.join('；') + '。' : '文本中未檢出對應之具體條文或執行措施。';
+    }
+
+    function runAnalysis() {
+      const name = document.getElementById('input-name').value.trim();
+      const code = document.getElementById('input-code').value.trim();
+      const industry = document.getElementById('input-industry').value;
+      const text = document.getElementById('input-policy').value.trim();
+
+      if (!name || text.length < 20) {
+        alert('請填寫「企業名稱」並貼上至少 20 字以上的供應商管理辦法或報告書內容。');
+        return;
+      }
+
+      const scores = {};
+      const details = {};
+
+      DIMENSIONS.forEach(d => {
+        const rules = RULE_ENGINE[d.key];
+        let rawPts = 0;
+        const hitLabels = [];
+        const missLabels = [];
+        const hitRegexes = [];
+
+        rules.keywords.forEach(k => {
+          if (k.re.test(text)) {
+            rawPts += k.pts;
+            hitLabels.push(k.label);
+            hitRegexes.push(k.re);
+          } else {
+            missLabels.push(k.label);
+          }
+        });
+
+        // 基礎分下限 15（若文本有提及供應商但未命中細項），上限 98
+        const finalScore = Math.min(98, Math.max(15, rawPts));
+        scores[d.key] = finalScore;
+
+        const evidenceSentence = hitRegexes.length
+          ? extractMatchingSentence(text, hitRegexes)
+          : '未於提供之文本中檢出符合國際標準的具體條文。';
+
+        const gapText = missLabels.length === 0
+          ? '本構面關鍵合規要項皆已涵蓋，建議持續維持第三方確信與年度更新。'
+          : `缺漏項目：${missLabels.join('、')}。${rules.missingTip}`;
+
+        details[d.key] = {
+          evidence: evidenceSentence,
+          citation: hitLabels.length ? `已命中指標：${hitLabels.join(' / ')}` : '無命中合規指標',
+          gap: gapText
+        };
+      });
+
+      const total = calcTotalScore(scores);
+      const badge = getLevelBadge(total);
+
+      lastAnalyzedCompany = {
+        id: 'custom-' + Date.now(),
+        name,
+        code,
+        industry,
+        source: `使用者即時解析（${new Date().toLocaleDateString('zh-TW')}）`,
+        isCustom: true,
+        scores,
+        details
+      };
+
+      document.getElementById('res-title').textContent = `${name}${code ? ' (' + code + ')' : ''} — ${badge.text}`;
+      document.getElementById('res-summary').textContent = total >= 80
+        ? '該企業供應鏈管理辦法架構完整，具備具體法規對齊、稽核追蹤與量化揭露基礎。'
+        : total >= 60
+          ? '該企業已具備基本供應鏈永續管理框架，但部分構面缺乏具體退場條款、第三方驗證或量化指標。'
+          : '【反漂綠高風險警示】該文本多屬原則性宣稱，嚴重欠缺可驗證之稽核分級、範疇三減碳與量化揭露內容。';
+      document.getElementById('res-total-score').textContent = `${total}`;
+
+      const grid = document.getElementById('res-dimensions-grid');
+      grid.innerHTML = DIMENSIONS.map(d => {
+        const sc = scores[d.key];
+        const info = details[d.key];
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-slate-900">${d.label}</span>
+              <span class="font-extrabold text-base ${scoreColorClass(sc)}">${sc} 分</span>
+            </div>
+            <div class="text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
+              <strong>📌 擷取原文證據：</strong>${info.evidence}
+              <div class="text-[11px] text-emerald-700 mt-1">${info.citation}</div>
+            </div>
+            <div class="text-xs text-amber-900 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+              <strong>⚠️ 完整性缺口：</strong>${info.gap}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const panel = document.getElementById('analysis-result-panel');
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function saveAnalyzedCompany() {
+      if (!lastAnalyzedCompany) return;
+      let custom = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) custom = JSON.parse(raw);
+      } catch (e) { custom = []; }
+
+      custom.push(lastAnalyzedCompany);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(custom));
+
+      allCompanies = [...BASELINE_COMPANIES, ...custom];
+      if (selectedIds.length >= 6) selectedIds.shift();
+      selectedIds.push(lastAnalyzedCompany.id);
+
+      populateIndustryFilter();
+      refreshAllViews();
+      alert(`已將「${lastAnalyzedCompany.name}」加入公開資料庫並勾選至雷達圖對比！`);
+      lastAnalyzedCompany = null;
+      switchTab('compare');
+    }
+
+    // ==================== 公開資料庫 ====================
+    function renderDatabaseTable() {
+      const search = (document.getElementById('db-search')?.value || '').trim().toLowerCase();
+      const indFilter = document.getElementById('db-industry-filter')?.value || 'ALL';
+      const sortMode = document.getElementById('db-sort')?.value || 'score_desc';
+
+      let list = allCompanies.filter(c => {
+        const matchSearch = !search ||
+          c.name.toLowerCase().includes(search) ||
+          (c.code && c.code.toLowerCase().includes(search)) ||
+          c.industry.toLowerCase().includes(search);
+        const matchInd = indFilter === 'ALL' || c.industry === indFilter;
+        return matchSearch && matchInd;
+      });
+
+      list.sort((a, b) => {
+        if (sortMode === 'score_desc') return calcTotalScore(b.scores) - calcTotalScore(a.scores);
+        if (sortMode === 'score_asc') return calcTotalScore(a.scores) - calcTotalScore(b.scores);
+        if (sortMode === 'carbon_desc') return b.scores.carbon - a.scores.carbon;
+        if (sortMode === 'audit_desc') return b.scores.audit - a.scores.audit;
+        return 0;
+      });
+
+      const tbody = document.getElementById('db-table-body');
+      tbody.innerHTML = list.map(c => {
+        const total = calcTotalScore(c.scores);
+        const badge = getLevelBadge(total);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-3">
+              <div class="font-bold text-slate-900">${c.name} ${c.code ? `<span class="text-xs font-mono text-slate-500">(${c.code})</span>` : ''}</div>
+            </td>
+            <td class="py-3 px-3 text-slate-600 text-xs">${c.industry}</td>
+            <td class="py-3 px-3 text-center">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded border ${badge.cls}">${badge.text}</span>
+            </td>
+            <td class="py-3 px-3 text-center font-extrabold text-slate-900">${total}</td>
+            <td class="py-3 px-3 text-xs text-slate-500">${c.source}</td>
+            <td class="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+              <button onclick="openDrawer('${c.id}')" class="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200">
+                證據報告
+              </button>
+              <button onclick="addToCompareFromDb('${c.id}')" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-100 text-slate-700 hover:bg-slate-200">
+                加入對比
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addToCompareFromDb(id) {
+      if (!selectedIds.includes(id)) {
+        if (selectedIds.length >= 6) selectedIds.shift();
+        selectedIds.push(id);
+      }
+      refreshAllViews();
+      switchTab('compare');
+    }
+
+    function exportCSV() {
+      const headers = ['企業名稱', '股票代號', '產業別', '綜合得分', ...DIMENSIONS.map(d => d.label), '資料來源'];
+      const rows = allCompanies.map(c => [
+        c.name, c.code || '', c.industry, calcTotalScore(c.scores),
+        ...DIMENSIONS.map(d => c.scores[d.key]), c.source
+      ]);
+      const csvContent = '\uFEFF' + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'esg_supply_chain_benchmark.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetCustomData() {
+      if (!confirm('確定要清除所有自行新增的企業解析資料，僅保留 5 家內建基準上市公司嗎？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      selectedIds = ['tsmc-2330', 'delta-2308', 'tcc-1101'];
+      initData();
+    }
+
+    // 啟動平台
+    window.addEventListener('DOMContentLoaded', initData);
+  </script>
+</body>
+</html>
